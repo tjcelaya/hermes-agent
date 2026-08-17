@@ -2164,6 +2164,8 @@ def print_config_warnings(config: Optional[Dict[str, Any]] = None) -> None:
     they hit cryptic "Unknown provider" errors.  Prints nothing if
     config is healthy.
     """
+    from hermes_cli.colors import color, Colors
+
     try:
         issues = validate_config_structure(config)
     except Exception:
@@ -2171,11 +2173,11 @@ def print_config_warnings(config: Optional[Dict[str, Any]] = None) -> None:
     if not issues:
         return
 
-    lines = ["\033[33m⚠ Config issues detected in config.yaml:\033[0m"]
+    lines = [color("⚠ Config issues detected in config.yaml:", Colors.YELLOW)]
     for ci in issues:
-        marker = "\033[31m✗\033[0m" if ci.severity == "error" else "\033[33m⚠\033[0m"
+        marker = color("✗", Colors.RED) if ci.severity == "error" else color("⚠", Colors.YELLOW)
         lines.append(f"  {marker} {ci.message}")
-    lines.append("  \033[2mRun 'hermes doctor' for fix suggestions.\033[0m")
+    lines.append(color("  Run 'hermes doctor' for fix suggestions.", Colors.DIM))
     sys.stderr.write("\n".join(lines) + "\n\n")
 
 
@@ -2185,6 +2187,8 @@ def warn_deprecated_cwd_env_vars(config: Optional[Dict[str, Any]] = None) -> Non
     These env vars are deprecated — the canonical setting is terminal.cwd
     in config.yaml.  Prints a migration hint to stderr.
     """
+    from hermes_cli.colors import color, Colors
+
     messaging_cwd = os.environ.get("MESSAGING_CWD")
     terminal_cwd_env = os.environ.get("TERMINAL_CWD")
 
@@ -2202,26 +2206,24 @@ def warn_deprecated_cwd_env_vars(config: Optional[Dict[str, Any]] = None) -> Non
     lines: list[str] = []
     if messaging_cwd:
         lines.append(
-            f"  \033[33m⚠\033[0m MESSAGING_CWD={messaging_cwd} found in .env — "
+            f"  {color('⚠', Colors.YELLOW)} MESSAGING_CWD={messaging_cwd} found in .env — "
             f"this is deprecated."
         )
     if terminal_cwd_env and not config_has_explicit_cwd:
         # TERMINAL_CWD in env but not from config bridge — likely from .env
         lines.append(
-            f"  \033[33m⚠\033[0m TERMINAL_CWD={terminal_cwd_env} found in .env — "
+            f"  {color('⚠', Colors.YELLOW)} TERMINAL_CWD={terminal_cwd_env} found in .env — "
             f"this is deprecated."
         )
     if lines:
         from hermes_constants import display_hermes_home
 
         hint_path = display_hermes_home()
-        lines.insert(0, "\033[33m⚠ Deprecated .env settings detected:\033[0m")
+        lines.insert(0, color("⚠ Deprecated .env settings detected:", Colors.YELLOW))
+        hint_text = "Move to config.yaml instead:  terminal:\n    cwd: /your/project/path"
+        lines.append(f"  {color(hint_text, Colors.DIM)}")
         lines.append(
-            "  \033[2mMove to config.yaml instead:  "
-            "terminal:\\n    cwd: /your/project/path\033[0m"
-        )
-        lines.append(
-            f"  \033[2mThen remove the old entries from {hint_path}/.env\033[0m"
+            f"  {color(f'Then remove the old entries from {hint_path}/.env', Colors.DIM)}"
         )
         sys.stderr.write("\n".join(lines) + "\n\n")
 
